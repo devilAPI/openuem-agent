@@ -19,6 +19,8 @@ github.com/devilAPI/nats v0.0.0-20261103105407-85f99e4edce0 h1:8OA9tXln3EUNnmiZu
 github.com/devilAPI/nats v0.0.0-20261103105407-85f99e4edce0/go.mod h1:chcBtTU0QNmPvWecVPVlGe5LcEBHevv1Ee+ye8AnLAg=
 github.com/devilAPI/nats v0.0.0-20261105200231-d9b855acd99e h1:L3+zpO1pr92/h7ExZiAQHhppraxnOHW6ox6CXRyXQHg=
 github.com/devilAPI/nats v0.0.0-20261105200231-d9b855acd99e/go.mod h1:chcBtTU0QNmPvWecVPVlGe5LcEBHevv1Ee+ye8AnLAg=
+github.com/devilAPI/nats v0.0.0-20261130091714-2d2103cd1fe5 h1:+k+w+uc6TnC6g0KQ4orOde0M8ewVkOAE9RQc0alI8Ck=
+github.com/devilAPI/nats v0.0.0-20261130091714-2d2103cd1fe5/go.mod h1:chcBtTU0QNmPvWecVPVlGe5LcEBHevv1Ee+ye8AnLAg=
 github.com/dgraph-io/badger/v4 v4.9.1 h1:DocZXZkg5JJHJPtUErA0ibyHxOVUDVoXLSCV6t8NC8w=
 github.com/dgraph-io/badger/v4 v4.9.1/go.mod h1:5/MEx97uzdPUHR4KtkNt8asfI2T4JiEiQlV7kWUo8c0=
 github.com/dgraph-io/ristretto/v2 v2.4.0 h1:I/w09yLjhdcVD2QV192UJcq8dPBaAJb9pOuMyNy0XlU=

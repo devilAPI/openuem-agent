@@ -40,3 +40,25 @@ func TestUpdateRunTracker(t *testing.T) {
 	assert.Equal(t, "boom", tracker.lastRun().Error)
 	assert.True(t, tracker.start(0))
 }
+
+func TestFilterIgnoredUpdates(t *testing.T) {
+	updates := func() []openuem_nats.AvailableUpdate {
+		return []openuem_nats.AvailableUpdate{
+			{PackageId: "Git.Git"},
+			{PackageId: "7zip.7zip"},
+		}
+	}
+
+	// No ignored packages: nothing changes
+	filtered := filterIgnoredUpdates(updates(), nil)
+	assert.Len(t, filtered, 2)
+
+	// The ignored package is filtered out
+	filtered = filterIgnoredUpdates(updates(), []string{"Git.Git"})
+	assert.Len(t, filtered, 1)
+	assert.Equal(t, "7zip.7zip", filtered[0].PackageId)
+
+	// Every package ignored: the result is empty, so no update run happens
+	filtered = filterIgnoredUpdates(updates(), []string{"Git.Git", "7zip.7zip"})
+	assert.Empty(t, filtered)
+}

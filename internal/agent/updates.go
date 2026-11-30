@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -195,13 +196,19 @@ func (a *Agent) UpdatePackagesSubscribe() error {
 			return
 		}
 
-		if !a.updates.start(len(request.Packages)) {
+		packages := filterIgnoredUpdates(request.Packages, request.IgnoredPackageIDs)
+		if len(request.Packages) > 0 && len(packages) == 0 {
+			respondUpdatePackages(msg, "every selected package is ignored")
+			return
+		}
+
+		if !a.updates.start(len(packages)) {
 			respondUpdatePackages(msg, "an update run is already in progress")
 			return
 		}
 
 		respondUpdatePackages(msg, "")
-		go a.runPackageUpdates(request.Packages)
+		go a.runPackageUpdates(packages, request.IgnoredPackageIDs)
 	})
 
 	if err != nil {
@@ -235,13 +242,23 @@ func (a *Agent) QueuedUpdatePackagesHandler(msg jetstream.Msg) {
 	}
 
 	ackQueuedMessage(msg)
-	go a.runPackageUpdates(request.Packages)
+	go a.runPackageUpdates(request.Packages, request.IgnoredPackageIDs)
 }
 
 func ackQueuedMessage(msg jetstream.Msg) {
 	if err := msg.Ack(); err != nil {
 		log.Printf("[ERROR]: could not ACK message, reason: %v", err)
 	}
+}
+
+// filterIgnoredUpdates removes the packages whose updates OpenUEM ignores
+func filterIgnoredUpdates(packages []openuem_nats.AvailableUpdate, ignored []string) []openuem_nats.AvailableUpdate {
+	if len(ignored) == 0 {
+		return packages
+	}
+	return slices.DeleteFunc(packages, func(p openuem_nats.AvailableUpdate) bool {
+		return slices.Contains(ignored, p.PackageId)
+	})
 }
 
 func respondUpdatePackages(msg *nats.Msg, reason string) {
@@ -251,9 +268,9 @@ func respondUpdatePackages(msg *nats.Msg, reason string) {
 }
 
 // runPackageUpdates updates the packages one after another. If no package is given, every
-// package with an available update is updated. Each result is sent to the worker too, so
-// deployments made with OpenUEM keep their status.
-func (a *Agent) runPackageUpdates(packages []openuem_nats.AvailableUpdate) {
+// package with an available update is updated, except the ones OpenUEM ignores. Each result
+// is sent to the worker too, so deployments made with OpenUEM keep their status.
+func (a *Agent) runPackageUpdates(packages []openuem_nats.AvailableUpdate, ignored []string) {
 	if len(packages) == 0 {
 		var err error
 		packages, err = deploy.ListAvailableUpdates()
@@ -262,6 +279,7 @@ func (a *Agent) runPackageUpdates(packages []openuem_nats.AvailableUpdate) {
 			a.updates.finish(err)
 			return
 		}
+		packages = filterIgnoredUpdates(packages, ignored)
 		a.updates.setTotal(len(packages))
 	}
 
