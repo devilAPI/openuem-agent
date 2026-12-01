@@ -235,7 +235,16 @@ func (a *Agent) QueuedUpdatePackagesHandler(msg jetstream.Msg) {
 		return
 	}
 
-	if !a.updates.start(len(request.Packages)) {
+	// A queued request can select packages too, like the direct one: the
+	// ignored ones are skipped here as well
+	packages := filterIgnoredUpdates(request.Packages, request.IgnoredPackageIDs)
+	if len(request.Packages) > 0 && len(packages) == 0 {
+		log.Println("[INFO]: every selected package is ignored, the queued update run is not started")
+		ackQueuedMessage(msg)
+		return
+	}
+
+	if !a.updates.start(len(packages)) {
 		log.Println("[INFO]: an update run is already in progress, the queued update run will be retried later")
 		if err := msg.NakWithDelay(queuedUpdateRequestRetryDelay); err != nil {
 			log.Printf("[ERROR]: could not NAK message, reason: %v", err)
@@ -244,7 +253,7 @@ func (a *Agent) QueuedUpdatePackagesHandler(msg jetstream.Msg) {
 	}
 
 	ackQueuedMessage(msg)
-	go a.runPackageUpdates(request.Packages, request.IgnoredPackageIDs)
+	go a.runPackageUpdates(packages, request.IgnoredPackageIDs)
 }
 
 func ackQueuedMessage(msg jetstream.Msg) {
