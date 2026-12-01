@@ -65,8 +65,10 @@ func loadUpdateRunTracker(path string) *updateRunTracker {
 		return t
 	}
 
-	// The agent was stopped while the run was in progress
+	// The agent was stopped while the run was in progress: say so in the log,
+	// the console only shows that the run was interrupted
 	if run.Running() {
+		log.Printf("[WARN]: the update run started on %s (%d packages, %d done) had not finished, the agent was stopped while it was in progress", run.Started.Format(time.RFC3339), run.Total, len(run.Results))
 		run.Finished = time.Now()
 		run.Error = "the update run was interrupted"
 	}

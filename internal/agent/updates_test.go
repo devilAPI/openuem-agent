@@ -32,7 +32,8 @@ func TestUpdateRunTracker(t *testing.T) {
 	// A run that was in progress when the agent stopped is reported as interrupted
 	restarted := loadUpdateRunTracker(path)
 	assert.False(t, restarted.lastRun().Running())
-	assert.NotEmpty(t, restarted.lastRun().Error)
+	assert.Equal(t, "the update run was interrupted", restarted.lastRun().Error)
+	assert.False(t, restarted.lastRun().Finished.IsZero(), "the interrupted run got a finish time")
 	assert.Len(t, restarted.lastRun().Results, 1)
 
 	tracker.finish(errors.New("boom"))
