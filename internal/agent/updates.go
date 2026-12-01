@@ -328,6 +328,12 @@ func (a *Agent) updatePackage(p openuem_nats.AvailableUpdate) openuem_nats.Updat
 		PackageScope:    p.Scope,
 	}
 
+	// A package of the console's private winget repository is upgraded there,
+	// without searching the other sources, which may be unreachable or broken
+	if p.Source == winGetSourceName {
+		action.Repository = p.Source
+	}
+
 	if !deploy.IsValidPackageID(p.PackageId) {
 		result.Failed = true
 		result.Info = "invalid package id"

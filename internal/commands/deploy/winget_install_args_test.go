@@ -8,14 +8,20 @@ import (
 
 func TestWinGetInstallArgs(t *testing.T) {
 	assert.Equal(t, []string{"install", "--id", "7zip.7zip", "--exact", "--scope", "machine", "--silent",
-		"--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity"}, wingetInstallArgs("7zip.7zip", ""))
+		"--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity"}, wingetInstallArgs("7zip.7zip", "", ""))
 	assert.Equal(t, []string{"install", "--id", "7zip.7zip", "--exact", "--version", "24.08", "--scope", "machine", "--silent",
-		"--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity"}, wingetInstallArgs("7zip.7zip", "24.08"))
+		"--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity"}, wingetInstallArgs("7zip.7zip", "24.08", ""))
+
+	// A package of the console's private winget repository is installed from there
+	assert.Equal(t, []string{"install", "--id", "OpenUEM.AgentFork", "--exact", "--source", "OpenUEM", "--scope", "machine", "--silent",
+		"--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity"}, wingetInstallArgs("OpenUEM.AgentFork", "", "OpenUEM"))
 }
 
 func TestWinGetUninstallArgs(t *testing.T) {
 	assert.Equal(t, []string{"uninstall", "--id", "7zip.7zip", "--exact", "--all-versions", "--silent",
-		"--accept-source-agreements", "--disable-interactivity"}, wingetUninstallArgs("7zip.7zip"))
+		"--accept-source-agreements", "--disable-interactivity"}, wingetUninstallArgs("7zip.7zip", ""))
+	assert.Equal(t, []string{"uninstall", "--id", "OpenUEM.AgentFork", "--exact", "--source", "OpenUEM", "--all-versions", "--silent",
+		"--accept-source-agreements", "--disable-interactivity"}, wingetUninstallArgs("OpenUEM.AgentFork", "OpenUEM"))
 }
 
 func TestIsValidPackageVersion(t *testing.T) {

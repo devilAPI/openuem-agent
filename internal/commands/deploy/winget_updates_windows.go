@@ -37,8 +37,14 @@ var wingetListArgs = []string{"upgrade", "--accept-source-agreements", "--disabl
 // is only registered for SYSTEM) would be reported, and updated, as a user's package.
 var wingetUserListArgs = []string{"upgrade", "--scope", "user", "--accept-source-agreements", "--disable-interactivity"}
 
-func wingetUpgradeArgs(packageID, scope string) []string {
-	args := []string{"upgrade", "--id", packageID, "--exact", "--silent", "--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity"}
+func wingetUpgradeArgs(packageID, scope, repository string) []string {
+	args := []string{"upgrade", "--id", packageID, "--exact"}
+	if repository != "" {
+		// A package of the console's private winget repository is upgraded
+		// there, without searching the other sources
+		args = append(args, "--source", repository)
+	}
+	args = append(args, "--silent", "--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity")
 	// A user session can only update packages installed for that user, so the
 	// scope is only forced for machine-wide upgrades run as SYSTEM
 	if scope == nats.PackageScopeMachine {
@@ -122,7 +128,7 @@ func ListAvailableUpdates() ([]nats.AvailableUpdate, error) {
 
 // updateUserPackage upgrades a user-scoped package in the session of every logged-in user
 // that has it installed. Users that don't have the package are skipped.
-func updateUserPackage(packageID string) (string, string, error) {
+func updateUserPackage(packageID, repository string) (string, string, error) {
 	sessions, err := runtime.GetUserSessions()
 	if err != nil {
 		return "", "", fmt.Errorf("could not get the logged-in users, reason: %v", err)
@@ -146,7 +152,7 @@ func updateUserPackage(packageID string) (string, string, error) {
 		wingetFound = true
 
 		log.Printf("[INFO]: winget.exe is upgrading the app %s for user %s\n", packageID, s.Username)
-		output, err := s.Run(wingetUpgradeTimeout, wgUserPath, wingetUpgradeArgs(packageID, nats.PackageScopeUser)...)
+		output, err := s.Run(wingetUpgradeTimeout, wgUserPath, wingetUpgradeArgs(packageID, nats.PackageScopeUser, repository)...)
 		err = wingetError(err)
 		switch {
 		case err == nil:

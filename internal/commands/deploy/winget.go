@@ -26,7 +26,7 @@ func InstallPackage(action nats.DeployAction, keepUpdated bool, debug bool) (str
 	}
 
 	log.Printf("[INFO]: received a request to install package %s using winget", action.PackageId)
-	args := wingetInstallArgs(action.PackageId, action.PackageVersion)
+	args := wingetInstallArgs(action.PackageId, action.PackageVersion, action.Repository)
 	if debug {
 		log.Printf("[DEBUG]: winget.exe is installing an app, using command %s %s\n", wgPath, strings.Join(args, " "))
 	}
@@ -58,7 +58,7 @@ func UpdatePackage(action nats.DeployAction) (string, string, error) {
 	}
 
 	if action.PackageScope == nats.PackageScopeUser {
-		return updateUserPackage(action.PackageId)
+		return updateUserPackage(action.PackageId, action.Repository)
 	}
 
 	wgPath, err := locateWinGet()
@@ -68,13 +68,13 @@ func UpdatePackage(action nats.DeployAction) (string, string, error) {
 	}
 
 	log.Printf("[INFO]: winget.exe is upgrading the app %s\n", action.PackageId)
-	output, err := runWinGet(wingetUpgradeTimeout, wgPath, wingetUpgradeArgs(action.PackageId, nats.PackageScopeMachine)...)
+	output, err := runWinGet(wingetUpgradeTimeout, wgPath, wingetUpgradeArgs(action.PackageId, nats.PackageScopeMachine, action.Repository)...)
 
 	// When no scope is requested, e.g. the package is updated on several computers from
 	// the console, the package may have been installed for the logged-in users instead
 	if errors.Is(err, errWinGetNoPackagesFound) {
 		if action.PackageScope == "" {
-			stdout, info, err := updateUserPackage(action.PackageId)
+			stdout, info, err := updateUserPackage(action.PackageId, action.Repository)
 			if errors.Is(err, errNoLoggedInUsers) || errors.Is(err, errUserWinGetNotFound) {
 				return output, "", ErrPackageNotInstalled
 			}
@@ -108,7 +108,7 @@ func UninstallPackage(action nats.DeployAction) (string, string, error) {
 	}
 
 	log.Printf("[INFO]: winget.exe is uninstalling the app %s\n", action.PackageId)
-	output, err := runWinGet(wingetUpgradeTimeout, wgPath, wingetUninstallArgs(action.PackageId)...)
+	output, err := runWinGet(wingetUpgradeTimeout, wgPath, wingetUninstallArgs(action.PackageId, action.Repository)...)
 	stdout := strings.Join(cleanWinGetOutput(output), "\n")
 
 	// Nothing installed matches: the package is already gone
