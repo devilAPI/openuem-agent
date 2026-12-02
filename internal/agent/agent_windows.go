@@ -884,7 +884,9 @@ func (a *Agent) PackageManagementTask(r *wingetcfg.WinGetResource, taskControlPa
 		}
 
 		if !taskAlreadySuccessful || force {
+			packageUpdateLock.Lock()
 			stdout, stderr, err := deploy.InstallPackage(action, keepUpdated, a.Config.Debug)
+			packageUpdateLock.Unlock()
 			if err != nil {
 				return nil, err
 			}
@@ -915,7 +917,9 @@ func (a *Agent) PackageManagementTask(r *wingetcfg.WinGetResource, taskControlPa
 		taskAlreadySuccessful := slices.Contains(t.Success, r.ID)
 
 		if !taskAlreadySuccessful || force {
+			packageUpdateLock.Lock()
 			stdout, stderr, err := deploy.UninstallPackage(action)
+			packageUpdateLock.Unlock()
 			if err != nil {
 				return nil, err
 			}

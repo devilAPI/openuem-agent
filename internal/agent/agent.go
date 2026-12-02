@@ -409,7 +409,12 @@ func (a *Agent) InstallPackageSubscribe() error {
 			return
 		}
 
-		if _, stderr, err := deploy.InstallPackage(action, false, a.Config.Debug); err != nil {
+		// A bulk update run may be in progress: the package managers don't
+		// take two operations at once
+		packageUpdateLock.Lock()
+		_, stderr, err := deploy.InstallPackage(action, false, a.Config.Debug)
+		packageUpdateLock.Unlock()
+		if err != nil {
 			log.Printf("[ERROR]: could not deploy package using package manager, reason: %v\n", err)
 			action.Failed = true
 			action.Info = stderr
@@ -512,7 +517,12 @@ func (a *Agent) UninstallPackageSubscribe() error {
 			return
 		}
 
-		if _, stderr, err := deploy.UninstallPackage(action); err != nil {
+		// A bulk update run may be in progress: the package managers don't
+		// take two operations at once
+		packageUpdateLock.Lock()
+		_, stderr, err := deploy.UninstallPackage(action)
+		packageUpdateLock.Unlock()
+		if err != nil {
 			log.Printf("[ERROR]: could not uninstall package, reason: %v\n", err)
 			action.When = time.Now()
 			action.Failed = true
